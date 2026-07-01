@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Routine — Promemoria Farmaci</title>
+<style>
+  :root{
+    --bg: #EEF1EE;
+    --panel: #FFFFFF;
+    --ink: #1F2B26;
+    --ink-soft: #5C6B64;
+    --line: #DCE3DD;
+    --teal: #2B6359;
+    --teal-deep: #1B423B;
+    --clay: #C76B4A;
+    --amber: #C9912E;
+    --done: #3F7D5C;
+    --radius: 14px;
+    font-family: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  header{
+    padding:28px 32px 18px;
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    border-bottom:1px solid var(--line);
+    flex-wrap:wrap;
+    gap:16px;
+  }
+  .brand{ display:flex; align-items:baseline; gap:12px; }
+  .brand .mark{
+    width:34px;height:34px;
+    border-radius:50%;
+    background: conic-gradient(from 200deg, var(--teal), var(--clay), var(--teal));
+    flex-shrink:0;
+  }
+  h1{ font-size:26px; margin:0; letter-spacing:-0.01em; font-weight:600; }
+  .tagline{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px; text-transform:uppercase; letter-spacing:0.12em;
+    color:var(--ink-soft); margin-top:2px;
+  }
+  .conn-status{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px; text-transform:uppercase; letter-spacing:0.08em;
+    color:var(--ink-soft); margin-top:4px;
+  }
+  .conn-status.live{ color:var(--done); }
+  .conn-status.err{ color:var(--clay); }
+
+  .role-toggle{
+    display:flex; background:var(--panel); border:1px solid var(--line);
+    border-radius:999px; padding:4px; gap:4px;
+  }
+  .role-toggle button{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.06em;
+    text-transform:uppercase; border:none; background:transparent; color:var(--ink-soft);
+    padding:9px 18px; border-radius:999px; cursor:pointer; transition:all .2s ease;
+  }
+  .role-toggle button.active{ background:var(--teal-deep); color:#fff; }
+
+  main{ max-width:980px; margin:0 auto; padding:32px; }
+  .grid{ display:grid; grid-template-columns: 1.3fr 1fr; gap:24px; }
+  @media (max-width: 760px){ .grid{ grid-template-columns: 1fr; } }
+
+  .panel{ background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:22px 24px; }
+  .panel + .panel{ margin-top:24px; }
+  .panel h2{
+    font-size:14px; text-transform:uppercase; letter-spacing:0.1em;
+    font-family:'IBM Plex Mono', monospace; color:var(--ink-soft); margin:0 0 16px; font-weight:500;
+  }
+
+  .slot-group{ margin-bottom:18px; }
+  .slot-group:last-child{ margin-bottom:0; }
+  .slot-label{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; text-transform:uppercase;
+    letter-spacing:0.1em; color:var(--clay); margin-bottom:8px; display:flex; align-items:center; gap:8px;
+  }
+  .slot-label::after{ content:''; flex:1; height:1px; background:var(--line); }
+
+  .med-row{
+    display:flex; align-items:center; justify-content:space-between; padding:12px 0;
+    border-bottom:1px solid var(--line); gap:12px;
+  }
+  .med-row:last-child{ border-bottom:none; }
+  .med-info{ display:flex; flex-direction:column; }
+  .med-name{ font-size:16px; font-weight:600; }
+  .med-dose{ font-size:13px; color:var(--ink-soft); font-family:'IBM Plex Mono',monospace; }
+
+  .check-btn{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; text-transform:uppercase; letter-spacing:0.08em;
+    border:1px solid var(--teal); background:transparent; color:var(--teal-deep);
+    padding:9px 16px; border-radius:8px; cursor:pointer; white-space:nowrap; transition:all .15s ease;
+  }
+  .check-btn:hover{ background:rgba(43,99,89,0.08); }
+  .check-btn.done{ background:var(--done); border-color:var(--done); color:#fff; }
+
+  .empty{ color:var(--ink-soft); font-size:14px; padding:20px 0; text-align:center; font-style:italic; }
+
+  .submit-bar{ margin-top:18px; display:flex; justify-content:space-between; align-items:center; }
+  .submit-bar .status{ font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--ink-soft); }
+  .primary-btn{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; text-transform:uppercase; letter-spacing:0.08em;
+    background:var(--teal-deep); color:#fff; border:none; padding:12px 22px; border-radius:8px; cursor:pointer;
+  }
+  .primary-btn:disabled{ background:#B7C2BC; cursor:not-allowed; }
+
+  .field-row{ display:grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap:8px; margin-bottom:10px; }
+  @media (max-width:600px){ .field-row{ grid-template-columns: 1fr 1fr; } }
+  input, select{
+    font-family: inherit; font-size:14px; padding:9px 10px; border:1px solid var(--line);
+    border-radius:8px; background:#FBFBF9; color:var(--ink);
+  }
+  input:focus, select:focus{ outline:2px solid var(--teal); outline-offset:1px; }
+  .add-btn{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; background:var(--teal); color:#fff;
+    border:none; border-radius:8px; padding:0 14px; cursor:pointer;
+  }
+
+  .med-list-row{ display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); }
+  .med-list-row:last-child{ border-bottom:none; }
+  .remove-btn{ background:none; border:none; color:var(--clay); font-family:'IBM Plex Mono', monospace; font-size:11px; cursor:pointer; text-transform:uppercase; }
+
+  .notif{ display:flex; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); align-items:flex-start; }
+  .notif:last-child{ border-bottom:none; }
+  .notif .dot{ width:7px;height:7px;border-radius:50%; background:var(--done); margin-top:6px; flex-shrink:0; }
+  .notif .text{ font-size:14px; }
+  .notif .time{ font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--ink-soft); display:block; margin-top:2px; }
+
+  .hist-day{ padding:12px 0; border-bottom:1px solid var(--line); }
+  .hist-day:last-child{ border-bottom:none; }
+  .hist-date{ font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--ink-soft); margin-bottom:6px; }
+  .hist-pill{
+    display:inline-block; font-size:12px; padding:4px 9px; border-radius:999px;
+    background:#EAF2EC; color:var(--done); margin:2px 4px 2px 0; font-family:'IBM Plex Mono', monospace;
+  }
+
+  .loading{ color:var(--ink-soft); font-size:13px; padding:12px 0; }
+  .setup-banner{
+    background:#FBF2E9; border:1px solid var(--amber); color:#5A4220;
+    border-radius:var(--radius); padding:18px 22px; margin-bottom:24px; font-size:14px; line-height:1.6;
+  }
+  .setup-banner code{ background:#fff; padding:1px 6px; border-radius:4px; font-size:13px; }
+  footer{ text-align:center; padding:30px; font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--ink-soft); letter-spacing:0.05em; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="mark"></div>
+    <div>
+      <h1>Routine</h1>
+      <div class="tagline">Promemoria farmaci giornaliero</div>
+      <div class="conn-status" id="connStatus">Connessione in corso…</div>
+    </div>
+  </div>
+  <div class="role-toggle">
+    <button id="btnAdmin" class="active">Amministratore</button>
+    <button id="btnUser">Utente</button>
+  </div>
+</header>
+
+<main>
+
+  <div id="setupBanner" class="setup-banner" style="display:none;">
+    <strong>Configurazione necessaria.</strong> Questo file deve essere collegato a un progetto Firebase gratuito prima di poter essere pubblicato. Apri il file con un editor di testo, cerca <code>FIREBASE_CONFIG</code> vicino all'inizio del codice JavaScript, e incolla lì i dati del tuo progetto Firebase. Le istruzioni complete sono nel messaggio della chat.
+  </div>
+
+  <!-- ADMIN VIEW -->
+  <div id="adminView">
+    <div class="grid">
+      <div>
+        <div class="panel">
+          <h2>Elenco farmaci</h2>
+          <div class="field-row">
+            <input id="medName" placeholder="Nome del farmaco" />
+            <input id="medDose" placeholder="Dosaggio, es. 10mg" />
+            <select id="medSlot">
+              <option value="Morning">Mattina</option>
+              <option value="Afternoon">Pomeriggio</option>
+              <option value="Evening">Sera</option>
+              <option value="Night">Notte</option>
+            </select>
+            <button class="add-btn" id="addMedBtn">Aggiungi</button>
+          </div>
+          <div id="medListContainer"><div class="loading">Caricamento farmaci…</div></div>
+        </div>
+
+        <div class="panel">
+          <h2>Storico aderenza</h2>
+          <div id="historyContainer"><div class="loading">Caricamento storico…</div></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <h2>Notifiche</h2>
+          <div id="notifContainer"><div class="loading">Caricamento notifiche…</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- USER VIEW -->
+  <div id="userView" style="display:none;">
+    <div class="panel">
+      <h2 id="userDateLabel">Routine di oggi</h2>
+      <div id="userRoutineContainer"><div class="loading">Caricamento routine…</div></div>
+      <div class="submit-bar">
+        <span class="status" id="userStatus"></span>
+        <button class="primary-btn" id="submitDayBtn">Invia routine di oggi</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Storico recente</h2>
+      <div id="userHistoryContainer"><div class="loading">Caricamento storico…</div></div>
+    </div>
+  </div>
+
+</main>
+
+<footer>creato per tenere traccia di ciò che conta, una dose alla volta</footer>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<!-- EmailJS SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+<script>
+/* =========================================================================
+   CONFIGURAZIONE FIREBASE — sostituisci i valori con quelli del tuo progetto.
+   ========================================================================= */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyD0xj7k7n8NuI-6NP4KeNRlE5KrQ942rMk",
+  authDomain: "routine-farmaci.firebaseapp.com",
+  projectId: "routine-farmaci",
+  storageBucket: "routine-farmaci.firebasestorage.app",
+  messagingSenderId: "141154451416",
+  appId: "1:141154451416:web:d8cc7ee52d6e9bdd9b3cad",
+  measurementId: "G-V4T56XCBFD"
+};
+
+/* =========================================================================
+   CONFIGURAZIONE EMAILJS — per le notifiche email all'amministratore.
+   Vedi la guida per ottenere questi valori (gratuiti).
+   ========================================================================= */
+const EMAILJS_CONFIG = {
+  publicKey:   "3meSrqga6sI2wL5TP",        // Account → API Keys
+  serviceId:   "service_m7o32gl",         // Email Services → Service ID
+  templateId:  "template_au5t927",        // Email Templates → Template ID
+  adminEmail:  "pietro.formenti@gmail.com"           // La tua email dove ricevere le notifiche
+};
+/* ========================================================================= */
+
+const SLOTS = ["Morning","Afternoon","Evening","Night"];
+const SLOT_LABELS = { Morning:"Mattina", Afternoon:"Pomeriggio", Evening:"Sera", Night:"Notte" };
+const todayKey = () => new Date().toISOString().slice(0,10);
+
+let db = null;
+let medications = [];   // [{id, name, dose, slot}]
+let logsByDate = {};    // { '2026-06-30': { medId: timestamp } }
+let notifications = []; // [{id, text, time}]
+let submittedDates = {}; // { date: timestamp }
+
+function fmtTime(ts){
+  const d = new Date(ts);
+  return d.toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'});
+}
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str ?? '';
+  return div.innerHTML;
+}
+
+/* ---------- FIREBASE INIT ---------- */
+function isConfigured(){
+  return FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith("INSERISCI");
+}
+
+function isEmailConfigured(){
+  return EMAILJS_CONFIG.publicKey && !EMAILJS_CONFIG.publicKey.startsWith("INSERISCI");
+}
+
+function initFirebase(){
+  if(!isConfigured()){
+    document.getElementById('setupBanner').style.display = '';
+    document.getElementById('connStatus').textContent = 'Non configurato';
+    document.getElementById('connStatus').classList.add('err');
+    renderAll();
+    return;
+  }
+  try{
+    firebase.initializeApp(FIREBASE_CONFIG);
+    db = firebase.firestore();
+    document.getElementById('connStatus').textContent = 'Connesso in tempo reale';
+    document.getElementById('connStatus').classList.add('live');
+    if(isEmailConfigured()){
+      emailjs.init(EMAILJS_CONFIG.publicKey);
+    }
+    listenAll();
+  }catch(e){
+    console.error(e);
+    document.getElementById('connStatus').textContent = 'Errore di connessione';
+    document.getElementById('connStatus').classList.add('err');
+  }
+}
+
+async function sendEmailNotification(takenMeds, date){
+  if(!isEmailConfigured()) return;
+  try{
+    const medList = takenMeds.length > 0
+      ? takenMeds.map(m => `• ${m.name}${m.dose ? ' — ' + m.dose : ''} (${SLOT_LABELS[m.slot]})`).join('\n')
+      : '(nessuna dose registrata)';
+    await emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, {
+      to_email:   EMAILJS_CONFIG.adminEmail,
+      to_name:    'Amministratore',
+      date:       date,
+      med_list:   medList,
+      total:      takenMeds.length,
+      subject:    `Routine inviata — ${date}`
+    });
+  }catch(e){
+    console.error('EmailJS error:', e);
+  }
+}
+
+/* ---------- REALTIME LISTENERS ---------- */
+function listenAll(){
+  db.collection('medications').orderBy('createdAt').onSnapshot(snap=>{
+    medications = snap.docs.map(d=>({ id:d.id, ...d.data() }));
+    renderAll();
+  }, err=>console.error('medications listener', err));
+
+  db.collection('logs').onSnapshot(snap=>{
+    logsByDate = {};
+    snap.forEach(d=>{ logsByDate[d.id] = d.data().items || {}; });
+    renderAll();
+  }, err=>console.error('logs listener', err));
+
+  db.collection('notifications').orderBy('time','desc').limit(30).onSnapshot(snap=>{
+    notifications = snap.docs.map(d=>({ id:d.id, ...d.data() }));
+    renderNotifications();
+  }, err=>console.error('notifications listener', err));
+
+  db.collection('submissions').onSnapshot(snap=>{
+    submittedDates = {};
+    snap.forEach(d=>{ submittedDates[d.id] = d.data().time; });
+    updateSubmitState();
+  }, err=>console.error('submissions listener', err));
+}
+
+function renderAll(){
+  renderMedList();
+  renderHistory();
+  renderUserRoutine();
+  renderUserHistory();
+}
+
+/* ---------- ADMIN RENDER ---------- */
+function renderMedList(){
+  const c = document.getElementById('medListContainer');
+  if(medications.length === 0){
+    c.innerHTML = '<div class="empty">Nessun farmaco ancora aggiunto. Aggiungine uno qui sopra per iniziare la routine.</div>';
+    return;
+  }
+  c.innerHTML = SLOTS.map(slot=>{
+    const meds = medications.filter(m=>m.slot===slot);
+    if(meds.length===0) return '';
+    return `<div class="slot-group">
+      <div class="slot-label">${SLOT_LABELS[slot]}</div>
+      ${meds.map(m=>`
+        <div class="med-list-row">
+          <div class="med-info">
+            <span class="med-name">${escapeHtml(m.name)}</span>
+            <span class="med-dose">${escapeHtml(m.dose||'')}</span>
+          </div>
+          <button class="remove-btn" data-id="${m.id}">Rimuovi</button>
+        </div>`).join('')}
+    </div>`;
+  }).join('');
+  c.querySelectorAll('.remove-btn').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      try{ await db.collection('medications').doc(btn.dataset.id).delete(); }
+      catch(e){ console.error(e); }
+    });
+  });
+}
+
+function renderNotifications(){
+  const c = document.getElementById('notifContainer');
+  if(!db){ c.innerHTML = '<div class="empty">Configura Firebase per vedere le notifiche.</div>'; return; }
+  if(notifications.length===0){
+    c.innerHTML = '<div class="empty">Nessuna attività ancora. Vedrai qui una notifica quando l\'utente registra una dose.</div>';
+    return;
+  }
+  c.innerHTML = notifications.map(n=>`
+    <div class="notif">
+      <div class="dot"></div>
+      <div class="text">${escapeHtml(n.text)}<span class="time">${fmtTime(n.time)}</span></div>
+    </div>`).join('');
+}
+
+function renderHistory(){
+  const c = document.getElementById('historyContainer');
+  const dates = Object.keys(logsByDate).sort().reverse().slice(0,14);
+  if(dates.length===0){
+    c.innerHTML = '<div class="empty">Nessuno storico registrato ancora.</div>';
+    return;
+  }
+  c.innerHTML = dates.map(date=>{
+    const log = logsByDate[date] || {};
+    const names = Object.keys(log).map(id=>{
+      const m = medications.find(x=>x.id===id);
+      return m ? m.name : null;
+    }).filter(Boolean);
+    return `<div class="hist-day">
+      <div class="hist-date">${date}</div>
+      ${names.length ? names.map(n=>`<span class="hist-pill">${escapeHtml(n)}</span>`).join('') : '<span class="empty" style="padding:0;">Nessuna dose registrata</span>'}
+    </div>`;
+  }).join('');
+}
+
+/* ---------- USER RENDER ---------- */
+function renderUserRoutine(){
+  const c = document.getElementById('userRoutineContainer');
+  document.getElementById('userDateLabel').textContent = `Routine di oggi — ${todayKey()}`;
+  if(medications.length===0){
+    c.innerHTML = '<div class="empty">Nessun farmaco è stato ancora impostato. Controlla di nuovo quando la tua routine sarà pronta.</div>';
+    document.getElementById('submitDayBtn').disabled = true;
+    return;
+  }
+  const todayLog = logsByDate[todayKey()] || {};
+  c.innerHTML = SLOTS.map(slot=>{
+    const meds = medications.filter(m=>m.slot===slot);
+    if(meds.length===0) return '';
+    return `<div class="slot-group">
+      <div class="slot-label">${SLOT_LABELS[slot]}</div>
+      ${meds.map(m=>{
+        const taken = !!todayLog[m.id];
+        return `<div class="med-row">
+          <div class="med-info">
+            <span class="med-name">${escapeHtml(m.name)}</span>
+            <span class="med-dose">${escapeHtml(m.dose||'')}</span>
+          </div>
+          <button class="check-btn ${taken?'done':''}" data-id="${m.id}">${taken?'Presa ✓':'Segna come presa'}</button>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }).join('');
+
+  c.querySelectorAll('.check-btn').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      if(!db) return;
+      const id = btn.dataset.id;
+      const key = todayKey();
+      const med = medications.find(m=>m.id===id);
+      const current = logsByDate[key] || {};
+      const alreadyTaken = !!current[id];
+      const updated = { ...current };
+      if(alreadyTaken){ delete updated[id]; }
+      else{ updated[id] = Date.now(); }
+
+      try{
+        await db.collection('logs').doc(key).set({ items: updated }, { merge:false });
+        if(!alreadyTaken){
+          await db.collection('notifications').add({
+            text: `Registrato: ${med ? med.name : 'un farmaco'}`,
+            time: Date.now()
+          });
+        }
+      }catch(e){ console.error(e); }
+    });
+  });
+
+  updateSubmitState();
+}
+
+function updateSubmitState(){
+  const status = document.getElementById('userStatus');
+  const btn = document.getElementById('submitDayBtn');
+  const key = todayKey();
+  if(submittedDates[key]){
+    status.textContent = `Inviato alle ${fmtTime(submittedDates[key])}`;
+    btn.disabled = true;
+  } else {
+    status.textContent = '';
+    btn.disabled = medications.length===0 || !db;
+  }
+}
+
+function renderUserHistory(){
+  const c = document.getElementById('userHistoryContainer');
+  const dates = Object.keys(logsByDate).sort().reverse().slice(0,7);
+  if(dates.length===0){
+    c.innerHTML = '<div class="empty">Nessuno storico ancora — registra una dose per iniziare.</div>';
+    return;
+  }
+  c.innerHTML = dates.map(date=>{
+    const log = logsByDate[date] || {};
+    const names = Object.keys(log).map(id=>{
+      const m = medications.find(x=>x.id===id);
+      return m ? m.name : null;
+    }).filter(Boolean);
+    return `<div class="hist-day">
+      <div class="hist-date">${date}</div>
+      ${names.length ? names.map(n=>`<span class="hist-pill">${escapeHtml(n)}</span>`).join('') : '<span class="empty" style="padding:0;">Nessuna dose registrata</span>'}
+    </div>`;
+  }).join('');
+}
+
+/* ---------- EVENTS ---------- */
+document.getElementById('addMedBtn').addEventListener('click', async ()=>{
+  if(!db) return;
+  const name = document.getElementById('medName').value.trim();
+  const dose = document.getElementById('medDose').value.trim();
+  const slot = document.getElementById('medSlot').value;
+  if(!name) return;
+  try{
+    await db.collection('medications').add({ name, dose, slot, createdAt: Date.now() });
+    document.getElementById('medName').value = '';
+    document.getElementById('medDose').value = '';
+  }catch(e){ console.error(e); }
+});
+
+document.getElementById('submitDayBtn').addEventListener('click', async ()=>{
+  if(!db) return;
+  const key = todayKey();
+  const time = Date.now();
+  try{
+    await db.collection('submissions').doc(key).set({ time });
+    await db.collection('notifications').add({ text: `Routine di oggi inviata (${key})`, time });
+
+    // Componi elenco farmaci assunti oggi per l'email
+    const todayLog = logsByDate[key] || {};
+    const takenMeds = Object.keys(todayLog)
+      .map(id => medications.find(m => m.id === id))
+      .filter(Boolean);
+    await sendEmailNotification(takenMeds, key);
+  }catch(e){ console.error(e); }
+});
+
+document.getElementById('btnAdmin').addEventListener('click', ()=> switchRole('admin'));
+document.getElementById('btnUser').addEventListener('click', ()=> switchRole('user'));
+
+function switchRole(role){
+  const isAdmin = role === 'admin';
+  document.getElementById('adminView').style.display = isAdmin ? '' : 'none';
+  document.getElementById('userView').style.display = isAdmin ? 'none' : '';
+  document.getElementById('btnAdmin').classList.toggle('active', isAdmin);
+  document.getElementById('btnUser').classList.toggle('active', !isAdmin);
+}
+
+/* ---------- INIT ---------- */
+initFirebase();
+</script>
+
+</body>
+</html>
